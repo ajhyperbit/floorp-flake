@@ -1,4 +1,5 @@
 #!/usr/bin/env nix-shell
+# shellcheck shell=bash
 #!nix-shell -i bash -p curl jq
 
 set -euo pipefail
@@ -9,8 +10,8 @@ release=$(curl -fsS https://api.github.com/repos/Floorp-Projects/Floorp/releases
 latestVersion=$(jq -r '.tag_name[1:]' <<<"$release")
 
 if [[ "$currentVersion" == "$latestVersion" ]]; then
-  echo "Floorp is up-to-date: ${currentVersion}"
-  exit 0
+	echo "Floorp is up-to-date: ${currentVersion}"
+	exit 0
 fi
 
 jq '
@@ -31,7 +32,7 @@ jq '
       | from_entries
     )
   }
-' <<<"$release" > sources.json.new
+' <<<"$release" >sources.json.new
 
 mv sources.json.new sources.json
 echo "Updated ${currentVersion} -> ${latestVersion}"

@@ -17,7 +17,6 @@
   undmg,
   writeText,
 }:
-
 let
   inherit (lib.importJSON ./sources.json) version sources;
 
@@ -27,7 +26,6 @@ let
   };
 
   policiesJson = writeText "floorp-policies.json" (builtins.toJSON { inherit policies; });
-
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "floorp-bin-unwrapped";

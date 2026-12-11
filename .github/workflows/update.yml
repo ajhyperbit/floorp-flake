@@ -1,0 +1,56 @@
+name: update-floorp
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Check for a new release
+        id: update
+        run: |
+          bash update.sh
+          if git diff --quiet sources.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "version=$(jq -r .version sources.json)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        if: steps.update.outputs.changed == 'true'
+        run: nix build .#floorp-bin --print-build-logs
+
+      - name: Smoke test
+        if: steps.update.outputs.changed == 'true'
+        env:
+          # runners restrict unprivileged user namespaces, which breaks the content sandbox
+          MOZ_DISABLE_CONTENT_SANDBOX: "1"
+        run: |
+          export HOME="$(mktemp -d)"
+          ./result/bin/floorp --version
+          timeout 90 ./result/bin/floorp --headless \
+            --screenshot "$PWD/shot.png" "data:text/html,<h1>ok</h1>"
+          test "$(stat -c %s shot.png)" -gt 1000
+
+      - name: Commit and push
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          git config user.name "floorp-updater"
+          git config user.email "floorp-updater@users.noreply.github.com"
+          git add sources.json
+          git commit -m "floorp-bin: update to ${{ steps.update.outputs.version }}"
+          git push
