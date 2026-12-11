@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: update-floorp
+  cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -24,6 +27,19 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "version=$(jq -r .version sources.json)" >> "$GITHUB_OUTPUT"
           fi
+      - name: Validate update
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          jq -e '
+            .version as $v
+            | (.version | test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))
+              and (.sources["x86_64-linux"].url | contains("/v" + $v + "/"))
+              and (.sources["x86_64-linux"].sha256 | test("^[0-9a-f]{64}$"))
+          ' sources.json
+
+          old=$(git show HEAD:sources.json | jq -r .version)
+          new=$(jq -r .version sources.json)
+          test "$(printf '%s\n%s\n' "$old" "$new" | sort -V | tail -1)" = "$new"
       - name: Build
         if: steps.update.outputs.changed == 'true'
         run: nix build .#floorp-bin --print-build-logs
