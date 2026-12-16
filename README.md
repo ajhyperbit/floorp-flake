@@ -14,3 +14,26 @@ If you didn't know how to package it yourself or create a flake like this one, d
 In an ideal world I think it would've been best to leave it alone with the `26.05`release. since it is already being deprecated, that way people would've still had time to find it in [search.nixos.org](search.nixos.org) (as of 12/11/26, you can still see a `26.05 (deprecated)` search tab) and would've been able to quickly create a nixpkgs overlay that still packaged the latest version that had been packaged before the drop.
 
 Regardless of my criticism, thanks nixpkgs for packaging floorp while you did.
+
+## AI Usage
+
+Unless otherwise stated, this repository is labelled **AI:W** under the [0rwx](https://0rwx.com) AI-usage framework, which is modelled on Unix permissions:
+
+| Level | Meaning |
+|-------|---------|
+| AI:0 | AI can't read or write to the work (hand made) |
+| AI:R | AI has read-only permissions (AI inspired) |
+| **AI:W** | **AI has read-write permissions (AI collaboration)** |
+| AI:X | The author can no longer read the work (AI made) |
+
+In practice, AI tools (Claude Code, OpenCode) may read this configuration and write changes to it, but every change is read, reviewed and fixed by me before it is committed.
+
+Labels may be applied per commit rather than per file: a commit message can declare its own level (e.g. **AI:0**, **AI:R** or **AI:W**), and that level applies to the changes in that commit, taking precedence over the repository-wide AI:W label. Some work here may be done without any AI at all. 
+
+#
+
+Everything before this commit (`2d3d2da` and earlier) is maybe a mix of AI:X and AI:W. Most of the relevant code was pulled from Nixpkgs before the package was dropped. (`package.nix`, `sources.json`, `update.sh`.) 
+
+`treefmt.nix` came directly from [my NixOS repo](github.com/ajhyperbit/NixOS). 
+
+Finally, `update.yml` was almost entirely AI:X.`flake.nix` was a more of a mix of AI:W and AI:X
