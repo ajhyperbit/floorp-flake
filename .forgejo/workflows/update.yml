@@ -21,10 +21,12 @@ jobs:
         env:
           TOKEN: ${{ secrets.UPDATE_TOKEN || github.token }}
         run: |
-          host="${{ github.server_url }}"
-          host="${host#*://}"
+          # Keep the server's own scheme: the runner talks to Forgejo over plain http on loopback.
+          server="${{ github.server_url }}"
+          scheme="${server%%://*}"
+          host="${server#*://}"
           git clone --depth 1 --branch "${{ github.ref_name }}" \
-            "https://oauth2:${TOKEN}@${host}/${{ github.repository }}.git" .
+            "${scheme}://oauth2:${TOKEN}@${host}/${{ github.repository }}.git" .
       - name: Install tools
         run: nix profile install nixpkgs#jq
       - name: Check for a new release
