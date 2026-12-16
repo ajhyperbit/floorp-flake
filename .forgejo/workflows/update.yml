@@ -27,8 +27,8 @@ jobs:
           host="${server#*://}"
           git clone --depth 1 --branch "${{ github.ref_name }}" \
             "${scheme}://oauth2:${TOKEN}@${host}/${{ github.repository }}.git" .
-      - name: Install tools
-        run: nix profile install nixpkgs#jq
+      - name: Add tools
+        run: nix profile add nixpkgs#jq
       - name: Check for a new release
         id: update
         run: |
