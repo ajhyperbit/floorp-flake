@@ -3,20 +3,30 @@ on:
   schedule:
     - cron: "0 6 * * *"
   workflow_dispatch:
-permissions:
-  contents: write
 concurrency:
   group: update-floorp
   cancel-in-progress: false
 jobs:
   update:
-    runs-on: ubuntu-latest
+    runs-on: docker
+    # nixos/nix ships nix, bash, coreutils, git and curl; no Node, so no JS actions
+    container:
+      image: nixos/nix:latest
+    env:
+      NIX_CONFIG: |
+        experimental-features = nix-command flakes
+        sandbox = false
     steps:
-      - uses: actions/checkout@v5
-      - uses: cachix/install-nix-action@v31
-        with:
-          extra_nix_config: |
-            experimental-features = nix-command flakes
+      - name: Checkout
+        env:
+          TOKEN: ${{ secrets.UPDATE_TOKEN || github.token }}
+        run: |
+          host="${{ github.server_url }}"
+          host="${host#*://}"
+          git clone --depth 1 --branch "${{ github.ref_name }}" \
+            "https://oauth2:${TOKEN}@${host}/${{ github.repository }}.git" .
+      - name: Install tools
+        run: nix profile install nixpkgs#jq
       - name: Check for a new release
         id: update
         run: |
@@ -46,7 +56,7 @@ jobs:
       - name: Smoke test
         if: steps.update.outputs.changed == 'true'
         env:
-          # runners restrict unprivileged user namespaces, which breaks the content sandbox
+          # containers restrict unprivileged user namespaces, which breaks the content sandbox
           MOZ_DISABLE_CONTENT_SANDBOX: "1"
         run: |
           export HOME="$(mktemp -d)"
@@ -58,7 +68,7 @@ jobs:
         if: steps.update.outputs.changed == 'true'
         run: |-
           git config user.name "floorp-updater"
-          git config user.email "floorp-updater@users.noreply.github.com"
+          git config user.email "floorp-updater@noreply.localhost"
           git add sources.json
           git commit -m "floorp-bin: update to ${{ steps.update.outputs.version }}"
-          git push
+          git push origin "HEAD:${{ github.ref_name }}"
